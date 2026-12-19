@@ -94,7 +94,6 @@ import jinja2
 from docutils import nodes
 from docutils.parsers.rst import Directive, directives
 from docutils.statemachine import StringList
-
 from manim import QUALITIES
 from manim import __version__ as manim_version
 
@@ -104,6 +103,12 @@ if TYPE_CHECKING:
 __all__ = ["ManimDirective"]
 
 classnamedict: dict[str, int] = {}
+
+# Sphinx build state captured by setup() and read while rendering directives.
+# (Previously stored as attributes on the setup function itself — untyped and
+# rejected by pyrefly.)
+_SPHINX_APP: Sphinx | None = None
+_SPHINX_CONFDIR: Path = Path(".")
 
 
 class SkipManimNode(nodes.Admonition, nodes.Element):
@@ -117,13 +122,16 @@ class SkipManimNode(nodes.Admonition, nodes.Element):
 
 
 def visit(self: SkipManimNode, node: nodes.Element, name: str = "") -> None:
-    self.visit_admonition(node, name)
+    # At runtime `self` is docutils' HTML writer (Sphinx calls registered html
+    # visitors as writer methods); it provides visit_admonition/depart_admonition,
+    # which the untyped docutils API does not expose.
+    self.visit_admonition(node, name)  # pyrefly: ignore
     if not isinstance(node[0], nodes.title):
         node.insert(0, nodes.title("skip-manim", "Example Placeholder"))
 
 
 def depart(self: SkipManimNode, node: nodes.Element) -> None:
-    self.depart_admonition(node)
+    self.depart_admonition(node)  # pyrefly: ignore
 
 
 def process_name_list(option_input: str, reference_type: str) -> list[str]:
@@ -173,8 +181,8 @@ class ManimDirective(Directive):
         # Rendering is skipped if the tag skip-manim is present,
         # or if we are making the pot-files
         should_skip = (
-                "skip-manim" in self.state.document.settings.env.app.builder.tags.tags
-                or self.state.document.settings.env.app.builder.name == "gettext"
+            self.state.document.settings.env.app.builder.tags.has("skip-manim")
+            or self.state.document.settings.env.app.builder.name == "gettext"
         )
         if should_skip:
             clsname = self.arguments[0]
@@ -219,15 +227,15 @@ class ManimDirective(Directive):
         assert not (save_as_gif and save_last_frame)
 
         ref_content = (
-                self.options.get("ref_modules", [])
-                + self.options.get("ref_classes", [])
-                + self.options.get("ref_functions", [])
-                + self.options.get("ref_methods", [])
+            self.options.get("ref_modules", [])
+            + self.options.get("ref_classes", [])
+            + self.options.get("ref_functions", [])
+            + self.options.get("ref_methods", [])
         )
         ref_block = "References: " + " ".join(ref_content) if ref_content else ""
 
         if "quality" in self.options:
-            quality = f'{self.options["quality"]}_quality'
+            quality = f"{self.options['quality']}_quality"
         else:
             quality = "example_quality"
         frame_rate = QUALITIES[quality]["frame_rate"]
@@ -238,9 +246,13 @@ class ManimDirective(Directive):
         document = state_machine.document
 
         source_file_name = Path(document.attributes["source"])
-        source_rel_name = source_file_name.relative_to(setup.confdir)
+        sphinx_app = _SPHINX_APP
+        assert sphinx_app is not None, (
+            "manim directive requires Sphinx setup() to have run"
+        )
+        source_rel_name = source_file_name.relative_to(_SPHINX_CONFDIR)
         source_rel_dir = source_rel_name.parents[0]
-        dest_dir = Path(setup.app.builder.outdir, source_rel_dir).absolute()
+        dest_dir = Path(sphinx_app.builder.outdir, source_rel_dir).absolute()
         if not dest_dir.exists():
             dest_dir.mkdir(parents=True, exist_ok=True)
 
@@ -250,16 +262,16 @@ class ManimDirective(Directive):
             # "    from manim import *\n",
             *("    " + line for line in self.content),
             "",
-            #".. raw:: html",
-            #"",
-            #f'    <pre data-manim-binder data-manim-classname="{clsname}">',
-            #*("    " + line for line in self.content),
-            #"",
+            # ".. raw:: html",
+            # "",
+            # f'    <pre data-manim-binder data-manim-classname="{clsname}">',
+            # *("    " + line for line in self.content),
+            # "",
             # "    </pre>",
         ]
         source_block = "\n".join(source_block)
 
-        config.media_dir = (Path(setup.confdir) / "media").absolute()
+        config.media_dir = (_SPHINX_CONFDIR / "media").absolute()
         config.images_dir = "{media_dir}/images"
         config.video_dir = "{media_dir}/videos/{quality}"
         output_file = f"{clsname}-{classnamedict[clsname]}"
@@ -267,7 +279,10 @@ class ManimDirective(Directive):
         config.progress_bar = "none"
         config.verbosity = "WARNING"
 
-        example_config = {
+        # Heterogeneous manim config overrides: values span int/bool/str and None
+        # (``format=None`` disables movie output); manim's stubs don't type
+        # ``tempconfig``'s keys, so Any is the honest annotation here.
+        example_config: dict[str, Any] = {
             "frame_rate": frame_rate,
             "no_autoplay": no_autoplay,
             "pixel_height": pixel_height,
@@ -324,7 +339,7 @@ class ManimDirective(Directive):
             clsname=clsname,
             clsname_lowercase=clsname.lower(),
             hide_source=hide_source,
-            filesrc_rel=Path(filesrc).relative_to(setup.confdir).as_posix(),
+            filesrc_rel=Path(filesrc).relative_to(_SPHINX_CONFDIR).as_posix(),
             no_autoplay=no_autoplay,
             output_file=output_file,
             save_last_frame=save_last_frame,
@@ -343,7 +358,7 @@ class ManimDirective(Directive):
 rendering_times_file_path = Path("../rendering_times.csv")
 
 
-def _write_rendering_stats(scene_name: str, run_time: str, file_name: str) -> None:
+def _write_rendering_stats(scene_name: str, run_time: float, file_name: str) -> None:
     with rendering_times_file_path.open("a") as file:
         csv.writer(file).writerow(
             [
@@ -389,11 +404,11 @@ def _delete_rendering_times(*args: tuple[Any]) -> None:
 
 
 def setup(app: Sphinx) -> dict[str, Any]:
+    global _SPHINX_APP, _SPHINX_CONFDIR
     app.add_node(SkipManimNode, html=(visit, depart))
 
-    setup.app = app
-    setup.config = app.config
-    setup.confdir = app.confdir
+    _SPHINX_APP = app
+    _SPHINX_CONFDIR = app.confdir
 
     app.add_directive("manim", ManimDirective)
 

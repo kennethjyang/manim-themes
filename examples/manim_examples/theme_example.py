@@ -5,25 +5,7 @@ from manim_themes.theme_preview import theme_preview
 
 
 class ThemeGif(m.Scene):
-
-
     def construct(self):
-        themes = [
-            "Ghostty Default StyleDark",
-            "Terminal Basic Dark",
-            "The Hulk",
-            "Tinacious Design (Dark)",
-            "tokyonight-storm",
-            "ToyChest",
-            "Ubuntu",
-            "UltraViolent",
-            "UltraDark",
-            "UnderTheSea",
-            "Urple",
-            "WildCherry",
-            "wilmersdorf",
-            "Wombat",
-        ]
         theme = "Terminal Basic Dark"
         apply_theme(manim_scene=self, theme_name=theme, light_theme=True)
 
@@ -47,20 +29,28 @@ class ThemeGif(m.Scene):
 
         labels = ax.get_axis_labels()
 
-        curve_1 = ax.plot(lambda x: 4 * x - x ** 2, x_range=[0, 4], color=m.BLUE_C)
+        curve_1 = ax.plot(lambda x: 4 * x - x**2, x_range=[0, 4], color=m.BLUE_C)
         curve_2 = ax.plot(
-            lambda x: 0.8 * x ** 2 - 3 * x + 4,
+            lambda x: 0.8 * x**2 - 3 * x + 4,
             x_range=[0, 4],
             color=m.GREEN_B,
         )
 
-        line_1 = ax.get_vertical_line(ax.input_to_graph_point(2, curve_1), color=m.YELLOW)
+        line_1 = ax.get_vertical_line(
+            ax.input_to_graph_point(2, curve_1), color=m.YELLOW
+        )
         line_2 = ax.get_vertical_line(ax.i2gp(3, curve_1), color=m.YELLOW)
 
-        riemann_area = ax.get_riemann_rectangles(curve_1, x_range=[0.3, 0.6], dx=0.03, color=m.BLUE, fill_opacity=0.5)
-        area = ax.get_area(curve_2, [2, 3], bounded_graph=curve_1, color=m.GREY, opacity=0.5)
+        riemann_area = ax.get_riemann_rectangles(
+            curve_1, x_range=[0.3, 0.6], dx=0.03, color=m.BLUE, fill_opacity=0.5
+        )
+        area = ax.get_area(
+            curve_2, [2, 3], bounded_graph=curve_1, color=m.GREY, opacity=0.5
+        )
 
-        graph_group = m.VGroup(ax, labels, curve_1, curve_2, line_1, line_2, riemann_area, area)
+        graph_group = m.VGroup(
+            ax, labels, curve_1, curve_2, line_1, line_2, riemann_area, area
+        )
         graph_group.scale(0.5)
         graph_group.to_edge(m.LEFT)
 
@@ -93,10 +83,7 @@ class ThemeGif(m.Scene):
         self.wait(0.5)
 
 
-
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -105,4 +92,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

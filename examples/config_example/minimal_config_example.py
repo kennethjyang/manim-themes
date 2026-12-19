@@ -4,7 +4,6 @@ from manim_themes.manim_theme import apply_theme
 
 
 class MinimalThemeExample(m.Scene):
-
     def setup(self):
         # Set the background color to a light beige
         theme = "Andromeda"
@@ -20,7 +19,7 @@ class MinimalThemeExample(m.Scene):
         self.play(m.FadeIn(text_group))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -29,4 +28,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

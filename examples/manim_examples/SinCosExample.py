@@ -5,7 +5,6 @@ from manim_themes.manim_theme import apply_theme
 
 
 class AxesExample(m.Scene):
-
     def setup(self):
         # Set the background color to a light beige
         theme = "Ubuntu"
@@ -47,7 +46,7 @@ class AxesExample(m.Scene):
         self.add(plot, labels)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -56,4 +55,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

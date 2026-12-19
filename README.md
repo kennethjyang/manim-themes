@@ -33,11 +33,10 @@ from manim_themes.manim_theme import apply_theme
 
 
 class MinimalThemeExample(m.Scene):
-
     def setup(self):
-        # Set the background color to a light beige
+        # Apply the "Andromeda" theme: palette overrides + scene background
         theme = "Andromeda"
-        apply_theme(manim_scene=self, theme_name=theme, light_theme=True)
+        apply_theme(manim_scene=self, theme_name=theme)
 
     def construct(self):
         my_text = m.Text("Hello World")
@@ -49,7 +48,7 @@ class MinimalThemeExample(m.Scene):
         self.play(m.FadeIn(text_group))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -77,12 +76,12 @@ By running the following command, the documentation will be automatically built 
 sphinx-autobuild ./docs/source/ ./docs/build/html/
 ```
 
-If sphinx extensions were added the `requirements_dev.txt` file needs to be updated.
+If sphinx extensions were added the `requirements.txt` file needs to be updated.
 These are the requirements, that readthedocs uses to build the documentation.
-The file can be updated using this command:
+The file can be regenerated from `uv.lock` using this command:
 
 ```shell
-poetry export -f requirements.txt --output requirements.txt --with dev
+uv export --no-emit-project --no-hashes -o requirements.txt
 ```
 
 This project features most of the extensions featured in this Tutorial: [Document Your Scientific Project With Markdown, Sphinx, and Read the Docs | PyData Global 2021](https://www.youtube.com/watch?v=qRSb299awB0).

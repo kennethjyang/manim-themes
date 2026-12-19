@@ -4,7 +4,6 @@ from manim_themes.manim_theme import apply_theme
 
 
 class ConfigExample(m.Scene):
-
     def setup(self):
         # Set the background color to a light beige
         theme = "Andromeda"
@@ -12,9 +11,7 @@ class ConfigExample(m.Scene):
 
         # Here are the configs tht manim-themes sets by default
         # feel free to change them to your liking
-        m.Text.set_default(
-            color=m.WHITE
-        )
+        m.Text.set_default(color=m.WHITE)
         m.Tex.set_default(color=m.WHITE)
         m.MathTex.set_default(color=m.WHITE)
 
@@ -47,7 +44,7 @@ class ConfigExample(m.Scene):
         self.play(m.FadeIn(text_group))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -56,4 +53,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

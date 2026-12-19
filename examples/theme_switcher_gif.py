@@ -5,8 +5,6 @@ from manim_themes.theme_preview import theme_preview
 
 
 class ThemeGif(m.Scene):
-
-
     def construct(self):
         themes = [
             "Ghostty Default StyleDark",
@@ -34,7 +32,7 @@ class ThemeGif(m.Scene):
                 text=theme,
                 font="Courier New",
             )
-            theme_label.to_edge(m.UP,buff=0.5)
+            theme_label.to_edge(m.UP, buff=0.5)
 
             self.add(theme_preview_group)
             self.add(theme_label)
@@ -45,8 +43,7 @@ class ThemeGif(m.Scene):
             self.remove(theme_label)
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -55,4 +52,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim -i {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

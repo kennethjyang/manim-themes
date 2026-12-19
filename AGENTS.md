@@ -50,6 +50,12 @@ Follow the [OWASP Top 10](https://owasp.org/www-project-top-10/) for every piece
 - **Open/Closed**: Extend via composition — not by modifying existing logic.
 - **Dependency Inversion**: Depend on abstractions for external services (e.g. theme downloading). Inject implementations so tests can substitute them.
 
+### 1.5 Binary and System Package Installation
+
+- **Never install binaries or system packages permanently.** Do not download executables into `~/bin`, `/usr/local/bin`, user TeX trees, or similar locations, and do not run `dnf`/`apt`/`snap` installs without explicit user consent. (Project-local virtualenv dependencies via `uv` are governed by §3.1 and are unaffected.)
+- When a task requires a missing binary or system dependency (`ffmpeg`, LaTeX, `dvisvgm`, `gh`, ...), **notify the user** with the exact package/command needed so they can install it properly themselves, and wait for their confirmation before relying on it for verification.
+- Temporary, self-contained workarounds (e.g. extracting a file into a `/tmp` scratch dir for a single check) are acceptable only if disclosed to the user in the same report.
+
 ---
 
 ## 2. Project Context
@@ -60,11 +66,13 @@ Follow the [OWASP Top 10](https://owasp.org/www-project-top-10/) for every piece
 
 ```
 manim-themes/
-├── manim_themes/              # The package
+├── src/manim_themes/          # The package (src layout)
 │   ├── docbuild/              # Custom Sphinx directives (manta_directive)
+│   ├── __init__.py            # Re-exports the public API (apply_theme, download/load)
 │   ├── logger.py              # Shared logger setup
 │   ├── manim_theme.py         # apply_theme, theme download/load (core API)
 │   └── theme_preview.py       # Theme preview helpers
+├── tests/                     # pytest suite (no network calls, no Manim renders)
 ├── examples/                  # Runnable Manim examples & theme previews
 │   ├── config_example/
 │   ├── manim_examples/
@@ -74,16 +82,17 @@ manim-themes/
 │   └── Makefile / make.bat
 ├── openspec/                  # Spec-driven change workflow (OpenSpec)
 ├── resources/                 # README assets (gifs, screenshots)
-├── pyproject.toml             # Package metadata & dependencies
-├── requirements.txt           # Exported requirements consumed by Read the Docs
+├── pyproject.toml             # PEP 621 metadata, dependencies & tool config
+├── uv.lock                    # Locked dependency set (uv)
+├── requirements.txt           # `uv export` output consumed by Read the Docs
 ├── .readthedocs.yaml          # RTD build configuration
 └── README.md
 ```
 
 Misc details:
 
-- There is no `tests/` directory yet. When tests are added, create `tests/` at the repo root.
-- `poetry.lock`, `poetry.toml`, and `requirements.txt` are legacy artifacts of the previous Poetry setup. `uv` is the supported tooling going forward (§3.1). When dependencies change, regenerate `requirements.txt` with `uv export` so Read the Docs keeps building.
+- The `tests/` suite lives at the repo root and runs against the editable install created by `uv sync` (src layout — imports resolve via `site-packages`, never the working tree). See §3.5 for conventions.
+- `poetry.lock`, `poetry.toml`, and the former `[tool.poetry]` sections were removed in the uv migration (§6.3). `requirements.txt` is derived from `uv.lock` via `uv export --no-emit-project --no-hashes` — it intentionally carries no sha256 hashes (RTD does not require them). Regenerate it whenever dependencies change so Read the Docs keeps building.
 - Theme files downloaded at runtime are cached in `./media/themes` (gitignored); never commit them.
 
 ### 2.1 Quick Commands
@@ -91,12 +100,12 @@ Misc details:
 | Command | Purpose |
 |------------|---------|
 | `uv sync` | Create/update the virtualenv from `pyproject.toml` |
-| `uv run pytest` | Run the test suite |
+| `uv run pytest` | Run the test suite (coverage via `--cov=manim_themes`, wired in `[tool.pytest.ini_options]`) |
 | `uv run ruff check .` | Lint |
 | `uv run ruff format .` | Format |
 | `uv run pyrefly check` | Type-check |
 | `uv build` | Build the distributable package |
-| `uv export -o requirements.txt` | Regenerate the RTD requirements file |
+| `uv export --no-emit-project --no-hashes -o requirements.txt` | Regenerate the RTD requirements file from `uv.lock` |
 | `sphinx-autobuild ./docs/source/ ./docs/build/html/` | Live-reload docs while editing |
 | `manim examples/manim_examples/theme_example.py <Scene> -pqm` | Render an example scene |
 
@@ -133,12 +142,14 @@ Misc details:
 ### 3.5 Testing
 
 - Each public function or class must have at least one test.
-- Tests live in `tests/` at the repo root (unit tests in `tests/unit/`, integration tests in `tests/integration/` once both exist).
+- Tests live flat in `tests/` at the repo root (no `tests/unit/` or `tests/integration/` split today).
+- Coverage is wired through pytest: `[tool.pytest.ini_options] addopts = "--cov=manim_themes --cov-report=term-missing"` — plain `uv run pytest` already reports it against the `src/` layout.
 - Mock external services — **no real network calls in tests**. `download_iterm2_theme` hits GitHub; mock `requests` (or the download function itself) in every test that would otherwise reach the network.
-- Do not invoke full `manim` renders in tests; rendering requires system dependencies (ffmpeg, LaTeX) and is slow. Test color/theme logic directly against parsed theme dicts.
+- Do not invoke full `manim` renders in tests; rendering requires system dependencies (ffmpeg, LaTeX) and is slow. Importing `manim` (needed by the `apply_theme` tests, which use a stub scene) is fine — see §6.5 for the system libraries it needs.
+- `apply_theme` mutates `manim` module-level attributes and class `__init__` defaults process-wide. Every test that calls it MUST use the save/restore pattern (`restore_manim_state` in `tests/test_manim_theme.py`), or state leaks into other tests and modules.
 - Test filenames inherit the parent directory structure with `_` as delimiters to avoid filename collisions.
-  - `manim_themes/manim_theme.py` → `tests/test_manim_theme.py`
-  - `manim_themes/docbuild/manta_directive.py` → `tests/test_docbuild_manta_directive.py`
+  - `src/manim_themes/manim_theme.py` → `tests/test_manim_theme.py`
+  - `src/manim_themes/docbuild/manta_directive.py` → `tests/test_docbuild_manta_directive.py`
 
 ---
 
@@ -146,7 +157,7 @@ Misc details:
 
 ### 4.1 Manim Integration
 
-- Theming is applied inside a `Scene.setup()` via `apply_theme(manim_scene=self, theme_name=..., light_theme=...)` from `manim_themes.manim_theme`. Keep this entry point as the single public API for applying themes.
+- Theming is applied inside a `Scene.setup()` via `apply_theme(manim_scene=self, theme_name=..., themes_dir=...)` from `manim_themes.manim_theme` (the public API is re-exported from the `manim_themes` package root). Keep this entry point as the single public API for applying themes. There is no `light_theme` parameter — it never existed in the code and is silently swallowed by `**kwargs`; do not document or use it.
 - Themes are derived from iTerm2 `.itermcolors` files; color derivation logic must stay pure (dict in → colors out) so it can be tested without Manim.
 - Examples in `examples/` are runnable scripts (`if __name__ == '__main__'` invokes the `manim` CLI). Keep them consistent with the README's minimal example when the API changes.
 
@@ -216,13 +227,17 @@ Session learnings — critical gotchas that affect how code must be written and 
 
 Example scenes require `manim`, ffmpeg, and (for `m.Text`) LaTeX. Verifying an example means checking it parses/imports and the theme applies — not rendering video in CI or in agent sessions unless explicitly asked.
 
-### 6.3 Legacy Poetry Artifacts
+### 6.3 Legacy Poetry Artifacts (Removed)
 
-`poetry.lock`, `poetry.toml`, and the current `[tool.poetry]` sections in `pyproject.toml` predate the move to uv. Do not run `poetry` commands. When touching dependencies, convert to the uv workflow and regenerate `requirements.txt` via `uv export` (§2.0).
+`poetry.lock`, `poetry.toml`, and the `[tool.poetry]` sections of `pyproject.toml` were removed in the move to uv. Do not run `poetry` commands. Dependencies now live only in `pyproject.toml` (`[project]` dependencies + `[dependency-groups] dev`); `uv.lock` is the lock file, and `requirements.txt` is regenerated from it with `uv export --no-emit-project --no-hashes` (§2.0).
 
 ### 6.4 Unreachable Code
 
 Code that can never execute is a smell. Remove dead code to avoid coverage gaps and confusion.
+
+### 6.5 System Dependencies for Tests and sdist Builds
+
+`import manim` loads `manimpango`, which needs the system Pango/Cairo runtime libraries. On Linux, `manimpango` and `pycairo` publish no wheels — `uv sync` builds them from sdists, so the build also needs Pango/Cairo/GLib development headers plus their pkg-config chain (freetype, libpng, libxml2, X11, ...) and the Python development headers (`Python.h`). Read the Docs installs `libpango1.0-dev` via `.readthedocs.yaml`. On a fresh Linux machine, install the distro equivalents before `uv sync` (e.g. Fedora/Nobara: `sudo dnf install pango-devel cairo-devel glib2-devel python3-devel`).
 
 ---
 
