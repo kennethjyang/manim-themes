@@ -50,6 +50,12 @@ Follow the [OWASP Top 10](https://owasp.org/www-project-top-10/) for every piece
 - **Open/Closed**: Extend via composition — not by modifying existing logic.
 - **Dependency Inversion**: Depend on abstractions for external services (e.g. theme downloading). Inject implementations so tests can substitute them.
 
+### 1.5 Binary and System Package Installation
+
+- **Never install binaries or system packages permanently.** Do not download executables into `~/bin`, `/usr/local/bin`, user TeX trees, or similar locations, and do not run `dnf`/`apt`/`snap` installs without explicit user consent. (Project-local virtualenv dependencies via `uv` are governed by §3.1 and are unaffected.)
+- When a task requires a missing binary or system dependency (`ffmpeg`, LaTeX, `dvisvgm`, `gh`, ...), **notify the user** with the exact package/command needed so they can install it properly themselves, and wait for their confirmation before relying on it for verification.
+- Temporary, self-contained workarounds (e.g. extracting a file into a `/tmp` scratch dir for a single check) are acceptable only if disclosed to the user in the same report.
+
 ---
 
 ## 2. Project Context
