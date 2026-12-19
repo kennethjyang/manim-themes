@@ -30,7 +30,7 @@
 - [x] 5.1 Full quality gate on the changed tree: `uv sync` → `uv run ruff check .` → `uv run ruff format --check .` → `uv run pyrefly check` (zero errors on changed files, AGENTS §8) → `uv run pytest` (green with coverage). Verify: all commands exit 0.
 - [x] 5.2 Build and install smoke: `uv build`; in a fresh throwaway venv `pip install dist/*.whl manim` and `python -c "import manim_themes; from manim_themes import apply_theme"`. Verify: wheel installs and imports (design D1 risk check for the uv_build backend).
 - [x] 5.3 Local docs build: `sphinx-build docs/source /tmp/docs-build` (or sphinx-autobuild smoke) confirming the `docbuild` directive and MyST sources build under the new structure. Verify: build exits 0.
-- [ ] 5.4 Commit with Conventional Commits, push `feat/modernize-uv-manimce`, open PR with `gh pr create --base main` (no PR template exists — none to fill). Verify: PR URL returned; PR body summarizes the change and the requirements.txt hash-loss diff.
+- [x] 5.4 Commit with Conventional Commits, push `feat/modernize-uv-manimce`, open PR with `gh pr create --base main` (no PR template exists — none to fill). Verify: PR URL returned; PR body summarizes the change and the requirements.txt hash-loss diff.
 
 ## Workflow follow-up
 
