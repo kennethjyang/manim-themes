@@ -5,25 +5,7 @@ from manim_themes.theme_preview import theme_preview
 
 
 class ThemeGif(m.Scene):
-
-
     def construct(self):
-        themes = [
-            "Ghostty Default StyleDark",
-            "Terminal Basic Dark",
-            "The Hulk",
-            "Tinacious Design (Dark)",
-            "tokyonight-storm",
-            "ToyChest",
-            "Ubuntu",
-            "UltraViolent",
-            "UltraDark",
-            "UnderTheSea",
-            "Urple",
-            "WildCherry",
-            "wilmersdorf",
-            "Wombat",
-        ]
         # "Monokai Pro Light"
         theme = "Monokai Pro Light"
         apply_theme(manim_scene=self, theme_name=theme, light_theme=True)
@@ -43,10 +25,7 @@ class ThemeGif(m.Scene):
         self.wait(0.2)
 
 
-
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -55,4 +34,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

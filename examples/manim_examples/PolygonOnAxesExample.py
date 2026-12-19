@@ -1,17 +1,14 @@
 import manim as m
-import numpy as np
 
 from manim_themes.manim_theme import apply_theme
 
-class PolygonExample(m.Scene):
 
+class PolygonExample(m.Scene):
     def setup(self):
         # Set the background color to a light beige
-        #theme = "Retro"
-        theme="CrayonPonyFish"
+        # theme = "Retro"
+        theme = "Crayon Pony Fish"
         apply_theme(manim_scene=self, theme_name=theme)
-
-
 
     def get_rectangle_corners(self, bottom_left, top_right):
         return [
@@ -67,7 +64,7 @@ class PolygonExample(m.Scene):
         self.play(t.animate.set_value(5))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -76,4 +73,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

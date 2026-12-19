@@ -1,13 +1,12 @@
-import manim as m
 import random
+
+import manim as m
 
 from manim_themes.manim_theme import apply_theme
 from manim_themes.theme_preview import theme_preview
 
 
 class ThemeCarousel(m.Scene):
-
-
     def construct(self):
         themes = [
             "0x96f",
@@ -412,7 +411,7 @@ class ThemeCarousel(m.Scene):
                 text=theme,
                 font="Courier New",
             )
-            theme_label.to_edge(m.UP,buff=0.5)
+            theme_label.to_edge(m.UP, buff=0.5)
 
             self.add(theme_preview_group)
             self.add(theme_label)
@@ -423,8 +422,7 @@ class ThemeCarousel(m.Scene):
             self.remove(theme_label)
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     import os
     from pathlib import Path
 
@@ -433,4 +431,3 @@ if __name__ == '__main__':
 
     file_path = Path(__file__).resolve()
     os.system(f"manim {Path(__file__).resolve()} {SCENE} {FLAGS}")
-

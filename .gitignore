@@ -28,6 +28,8 @@ env/
 build/
 develop-eggs/
 dist/
+# docs-build artifact: the manim docbuild directive appends rendering times here
+rendering_times.csv
 downloads/
 eggs/
 .eggs/

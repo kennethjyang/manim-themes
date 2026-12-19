@@ -59,6 +59,8 @@ Add `pyrefly` to the dev group and a `[tool.pyrefly]` section. The exact key for
 
 Theme names are currently interpolated raw into the GitHub raw URL. Add a strict allowlist regex (letters, digits, space, `.`, `_`, `-` — sufficient for all upstream scheme names, which contain spaces) checked before any URL construction; reject with `ValueError` (typed domain error per AGENTS §3.3) naming the offending input; percent-encode the path segment when building the URL. Validation lives in the download path so both `download_iterm2_theme` and `load_iterm2_theme` are covered. The spec (`theme-application`) states the behavior; this is the mechanism.
 
+Update (2026-12-19, discovered during task 5.3 docs-build verification): upstream iTerm2-Color-Schemes renamed many schemes to human-readable names and some names contain `+` (`Dracula+`, `Dark+`). The allowlist now also permits `+` (safe in URL path segments and filenames), and the docs/example theme lists were updated to current upstream names so the rendered theme carousels resolve.
+
 ### D8: Version and process
 
 0.1.3 → 0.2.0 (dependency floor + packaging restructure + validation error path = minor bump under semver for a 0.x package). Work lands on `feat/modernize-uv-manimce`, conventional commits, PR targeting `main` (AGENTS §5.2/§5.2.1). No `.github/PULL_REQUEST_TEMPLATE.md` exists, so no template obligations.
